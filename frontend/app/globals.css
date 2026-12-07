@@ -1,0 +1,34 @@
+/* Plain CSS on purpose: no UI framework to install, nothing to
+   learn beyond CSS. The backend is the star here; the dashboard
+   just needs to be clear and fast. */
+:root { --ink: #1a1a2e; --muted: #666; --line: #ddd; --accent: #2563eb; --good: #15803d; --bad: #b91c1c; --warn: #a16207; --bg: #f7f7fa; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); }
+a { color: var(--accent); }
+.nav { display: flex; gap: 1rem; align-items: center; background: #fff; border-bottom: 1px solid var(--line); padding: 0.6rem 1.2rem; flex-wrap: wrap; }
+.nav .brand { font-weight: 700; color: var(--ink); text-decoration: none; }
+.nav nav { display: flex; gap: 0.9rem; }
+.nav nav a { text-decoration: none; color: var(--muted); }
+.nav nav a.active { color: var(--accent); font-weight: 600; }
+.nav .who { margin-left: auto; color: var(--muted); font-size: 0.9rem; display: flex; gap: 0.6rem; align-items: center; }
+.container { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.2rem; margin: 1rem 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+.stat b { font-size: 1.8rem; display: block; }
+.stat span { color: var(--muted); font-size: 0.9rem; }
+input, select, textarea { width: 100%; padding: 0.55rem; margin: 0.3rem 0 0.7rem; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+button { padding: 0.55rem 1rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; font: inherit; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.danger { color: var(--bad); border-color: var(--bad); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+table { width: 100%; border-collapse: collapse; }
+td, th { border-bottom: 1px solid var(--line); padding: 0.5rem; text-align: left; vertical-align: top; }
+.pill { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.8rem; background: #eef2ff; }
+.pill.open { background: #fee2e2; } .pill.resolved, .pill.closed { background: #dcfce7; }
+.pill.in_progress { background: #fef9c3; }
+.error { color: var(--bad); background: #fef2f2; border: 1px solid #fecaca; padding: 0.7rem; border-radius: 6px; }
+.notice { color: var(--warn); background: #fffbeb; border: 1px solid #fde68a; padding: 0.7rem; border-radius: 6px; }
+.ok { color: var(--good); }
+.muted { color: var(--muted); font-size: 0.9rem; }
+.cite { font-size: 0.85rem; background: #f1f5f9; border-left: 3px solid var(--accent); padding: 0.4rem 0.6rem; margin: 0.4rem 0; }
+.row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
