@@ -1,0 +1,88 @@
+# Docker Compose — Phase 2 definition (SPEC.md).
+# Services are defined so Phase 3/5 can switch to them with no
+# redesign. Local dev still defaults to SQLite (no Docker needed);
+# to run on Postgres + pgvector instead:
+#   docker compose up -d db redis
+#   DATABASE_URL="postgresql+psycopg2://copilot:copilot@localhost:5432/support_copilot" uvicorn app.main:app --reload
+# NOTE: psycopg2 is not in requirements.txt yet — add it when you
+# actually switch (Phase 3/5). The app service below is commented
+# out until then; `db` and `redis` work today.
+
+services:
+  db:
+    # pgvector image: plain Postgres 16 + the pgvector extension,
+    # so document embeddings can live in the same database later.
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: copilot
+      POSTGRES_PASSWORD: copilot
+      POSTGRES_DB: support_copilot
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U copilot -d support_copilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Phase 5: the app service is live now (Dockerfile runs
+  # `alembic upgrade head` before uvicorn, so the schema is
+  # never behind the code). `docker compose up` runs the whole
+  # stack: Postgres+pgvector, Redis, and the app on :8000.
+  # Set SECRET_KEY in a real deployment — never ship the default.
+  app:
+    build: .
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    environment:
+      DATABASE_URL: "postgresql+psycopg2://copilot:copilot@db:5432/support_copilot"
+      REDIS_URL: "redis://redis:6379/0"
+      SECRET_KEY: "change-me-in-production"
+      DEV_MODE: "0"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # Phase 6: the Next.js dashboard (frontend/Dockerfile, multi-stage
+  # build). NEXT_PUBLIC_API_URL is baked into the client bundle at
+  # build time, so it must be the URL a browser can reach — for a
+  # local `docker compose up` that is http://localhost:8000; for a
+  # real deployment, the public backend URL (see DEPLOY.md).
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "3000:3000"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
