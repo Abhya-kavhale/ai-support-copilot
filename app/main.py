@@ -34,9 +34,11 @@
 
 import json
 import logging
+import os
 import time
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from jose import jwt
 from sqlalchemy.orm import Session
@@ -52,6 +54,35 @@ from .security import get_current_user_optional
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="AI Support Copilot — Phase 1 + 2 + 3 + 4 + 5", version="0.5.0")
+
+# ---------- CORS — the dashboard must be allowed to call the API ----------
+# The dashboard and the API are different origins (different Render
+# subdomains live, different ports locally), so browsers block the
+# dashboard's calls unless the API answers with
+# Access-Control-Allow-Origin. Without this the live login page
+# always shows "Login failed" even with correct credentials: the
+# browser blocks the response before the JavaScript can read it,
+# and the preflight for calls with an Authorization header gets a
+# 405. (curl/Postman do not enforce CORS, which is why a direct
+# API login test passes while the browser login fails.)
+# Origins come from the CORS_ORIGINS env var (comma-separated);
+# the default covers the live frontend and local development.
+CORS_ORIGINS = [
+    o.strip()
+    for o in os.environ.get(
+        "CORS_ORIGINS",
+        "https://ai-support-copilot-frontend-u7xo.onrender.com,"
+        "http://localhost:3000,http://127.0.0.1:3000",
+    ).split(",")
+    if o.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(auth.router)
 app.include_router(platform.router)
